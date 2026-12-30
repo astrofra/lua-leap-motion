@@ -35,3 +35,31 @@ endif()
 
 install(TARGETS leap_probe RUNTIME DESTINATION . LIBRARY DESTINATION .)
 install(FILES README.md LICENSE DESTINATION .)
+
+option(LEAP_BUILD_LUA "Build the Lua 5.4 module" ON)
+if(NOT LEAP_BUILD_LUA)
+  return()
+endif()
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_package(Lua 5.4 EXACT REQUIRED)
+set(FABGEN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../FABGen" CACHE PATH "Directory containing FABGen bind.py")
+if(NOT EXISTS "${FABGEN_ROOT}/bind.py")
+  message(FATAL_ERROR "Set FABGEN_ROOT to the FABGen checkout containing bind.py")
+endif()
+
+set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
+add_custom_command(
+  OUTPUT "${generated}/bind_Lua.cpp" "${generated}/bind_Lua.h" "${generated}/fabgen.h"
+  COMMAND Python3::Interpreter -B "${FABGEN_ROOT}/bind.py"
+          "${CMAKE_CURRENT_SOURCE_DIR}/binding/bind_leap.py" --lua --out "${generated}" --prefix lua_leap
+  DEPENDS binding/bind_leap.py "${FABGEN_ROOT}/bind.py" "${FABGEN_ROOT}/gen.py"
+          "${FABGEN_ROOT}/lang/lua.py" "${FABGEN_ROOT}/lib/lua/std.py"
+  VERBATIM)
+
+add_library(leap MODULE "${generated}/bind_Lua.cpp")
+set_target_properties(leap PROPERTIES PREFIX "")
+target_include_directories(leap PRIVATE "${LUA_INCLUDE_DIR}")
+target_link_libraries(leap PRIVATE leap_core ${LUA_LIBRARIES})
+install(TARGETS leap LIBRARY DESTINATION .)
+install(DIRECTORY examples/ DESTINATION examples FILES_MATCHING PATTERN "*.lua")
