@@ -14,6 +14,11 @@ find_package(LeapSDK 6 CONFIG REQUIRED HINTS
   "$ENV{LEAPSDK_INSTALL_LOCATION}" "$ENV{ProgramFiles}/Ultraleap/LeapSDK"
   "/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK")
 
+if(APPLE)
+  # Installed binaries still need the SDK's @rpath/libLeapC.6.dylib.
+  list(APPEND CMAKE_INSTALL_RPATH "$<TARGET_FILE_DIR:LeapSDK::LeapC>")
+endif()
+
 set(core_sources src/types.cpp src/tracker.cpp src/convert.cpp)
 add_library(leap_core STATIC ${core_sources})
 set_target_properties(leap_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -67,9 +72,18 @@ target_compile_features(leap_binding PRIVATE cxx_std_17)
 
 add_library(leap MODULE $<TARGET_OBJECTS:leap_binding>)
 set_target_properties(leap PROPERTIES PREFIX "")
-target_link_libraries(leap PRIVATE leap_core ${LUA_LIBRARIES})
+target_link_libraries(leap PRIVATE leap_core)
+if(APPLE)
+  # Resolve Lua symbols from the host, which may ship its own Lua 5.4 runtime.
+  target_link_options(leap PRIVATE "LINKER:-undefined,dynamic_lookup")
+else()
+  target_link_libraries(leap PRIVATE ${LUA_LIBRARIES})
+endif()
 install(TARGETS leap LIBRARY DESTINATION .)
 install(DIRECTORY examples/ DESTINATION examples FILES_MATCHING PATTERN "*.lua")
+if(APPLE)
+  install(PROGRAMS demo.command DESTINATION .)
+endif()
 
 include(CTest)
 if(WIN32)

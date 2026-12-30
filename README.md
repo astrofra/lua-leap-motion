@@ -2,7 +2,15 @@
 
 Read Leap Motion hand tracking from Lua 5.4 with `require("leap")`. A C++17 worker polls LeapC and publishes a complete snapshot for the Lua thread. The module uses FABGen and runs without a game engine.
 
-Tested on Windows x64 with an original Leap Motion Controller and Ultraleap Hyperion 6.2.0. See the [hardware results and limitations](VALIDATION.md).
+Tested on macOS arm64 and Windows x64 with an original Leap Motion Controller and Ultraleap Hyperion 6.2.0. See the [hardware results and limitations](VALIDATION.md).
+
+## Try it on macOS with Apple Silicon
+
+1. Install [Ultraleap Hyperion for Apple Silicon](https://www.ultraleap.com/downloads/leap-controller/). The installer sets up the tracking service and SDK. Plug in the controller with the black face up.
+2. From the installed folder, run `./demo.command 30` or double-click `demo.command`. The launcher looks for a sibling HARFANG runtime at `../lua/hg_lua/lua`, then `lua5.4` and `lua` on PATH. You can also run `lua -E examples/hands.lua 30` from the directory containing `leap.so`.
+3. Hold one hand 20–30 cm above the sensor, add the other, pinch and close a fist. Look for `device_ready`, palm coordinates, index tip height, pinch and grab strength. Removing both hands should return the count to zero.
+
+To use the module in another project, add the directory containing `leap.so` to `package.cpath` with a `/?.so` suffix. The module uses the host's Lua 5.4 runtime and loads LeapC from the SDK location selected at build time.
 
 ## Try it on Windows
 
@@ -72,7 +80,27 @@ Positions, distances and velocities use metres and metres per second. Angles use
 
 ## Build from source
 
-Use CMake 3.22+, an x64 C++17 compiler, the Ultraleap 6 SDK, Python 3, pyPEG2 and [FABGen](https://github.com/astrofra/FABGen/tree/bbfd5594a238b399068c6344d306e0ffca79116a). The Lua development files must match the Lua 5.4 x64 host with 64-bit integers. The example uses a single Lua folder containing headers, `lua54.lib`, `lua54.dll` and `lua.exe`.
+Use CMake 3.22+, a C++17 compiler, the Ultraleap 6 SDK, Python 3, pyPEG2 and [FABGen](https://github.com/astrofra/FABGen/tree/bbfd5594a238b399068c6344d306e0ffca79116a). The Lua development files must match the Lua 5.4 host with 64-bit integers.
+
+### macOS arm64
+
+Run these commands from the repository root with Lua 5.4 installed, FABGen checked out at the revision above in `../FABGen`, and pyPEG2 2.15.2 in the active Python environment. The example uses the shared build and install directories alongside the repository.
+
+```sh
+cmake -S . -B ../build/lua-leap-motion -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$PWD/../install/lua-leap-motion" \
+  -DLEAP_TEST_LIVE=ON
+cmake --build ../build/lua-leap-motion --parallel
+ctest --test-dir ../build/lua-leap-motion --output-on-failure
+cmake --install ../build/lua-leap-motion
+../install/lua-leap-motion/demo.command 30
+```
+
+For a specific Lua distribution, pass `-DLUA_INCLUDE_DIR=...`, `-DLUA_LIBRARY=...` and `-DLUA_EXECUTABLE=...` together. The SDK is detected inside `/Applications/Ultraleap Hand Tracking.app`. Set `LEAPSDK_INSTALL_LOCATION` for a custom SDK location. To check device discovery independently of Lua, run `"/Applications/Ultraleap Hand Tracking.app/Contents/bin/leapctl" devices`.
+
+### Windows x64
+
+This example uses a single Lua folder containing headers, `lua54.lib`, `lua54.dll` and `lua.exe`.
 
 ```powershell
 python -m pip install pyPEG2==2.15.2
