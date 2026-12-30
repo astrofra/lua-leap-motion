@@ -30,7 +30,8 @@ while leap.now_ms() - start < seconds * 1000 do
 		counts[count] = counts[count] + 1
 		local display = now >= next_print or count ~= last_count
 		if display then
-			print(string.format("%5.1fs  %d hands  age %4.1f ms", (now - start) / 1000, count, frame.age_ms))
+			local label = count == 1 and "hand" or "hands"
+			print(string.format("%5.1fs  %d %s  age %4.1f ms", (now - start) / 1000, count, label, frame.age_ms))
 			next_print = now + (count > 0 and 250 or 2000)
 			last_count = count
 		end
@@ -68,7 +69,7 @@ local elapsed = leap.now_ms() - before
 local status = tracker:get_status()
 print(string.format("Frames with 0/1/2 hands: %d / %d / %d  left %s  right %s  max pinch %.2f  max grab %.2f",
 	counts[0], counts[1], counts[2], left, right, max_pinch, max_grab))
-print(string.format("Received %d  rejected %d  stale reads %d  reconnects %d  stop %.1f ms",
+print(string.format("Received %d  rejected %d  stale on first read %d  reconnects %d  stop %.1f ms",
 	status.received, status.rejected, stale, status.reconnects, elapsed))
 if counts[0] + counts[1] + counts[2] == 0 then
 	error("No current frames. Check the Ultraleap service and camera in the control panel.")
