@@ -14,7 +14,8 @@ find_package(LeapSDK 6 CONFIG REQUIRED HINTS
   "$ENV{LEAPSDK_INSTALL_LOCATION}" "$ENV{ProgramFiles}/Ultraleap/LeapSDK"
   "/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK")
 
-add_library(leap_core STATIC src/types.cpp src/tracker.cpp src/convert.cpp)
+set(core_sources src/types.cpp src/tracker.cpp src/convert.cpp)
+add_library(leap_core STATIC ${core_sources})
 set_target_properties(leap_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(leap_core PUBLIC include)
 target_compile_features(leap_core PUBLIC cxx_std_17)
@@ -57,9 +58,41 @@ add_custom_command(
           "${FABGEN_ROOT}/lang/lua.py" "${FABGEN_ROOT}/lib/lua/std.py"
   VERBATIM)
 
-add_library(leap MODULE "${generated}/bind_Lua.cpp")
+add_library(leap_binding OBJECT "${generated}/bind_Lua.cpp")
+set_target_properties(leap_binding PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(leap_binding PRIVATE include "${LUA_INCLUDE_DIR}")
+target_compile_features(leap_binding PRIVATE cxx_std_17)
+
+add_library(leap MODULE $<TARGET_OBJECTS:leap_binding>)
 set_target_properties(leap PROPERTIES PREFIX "")
-target_include_directories(leap PRIVATE "${LUA_INCLUDE_DIR}")
 target_link_libraries(leap PRIVATE leap_core ${LUA_LIBRARIES})
 install(TARGETS leap LIBRARY DESTINATION .)
 install(DIRECTORY examples/ DESTINATION examples FILES_MATCHING PATTERN "*.lua")
+
+include(CTest)
+if(BUILD_TESTING)
+  find_program(LUA_EXECUTABLE NAMES lua54 lua5.4 lua HINTS "${LUA_INCLUDE_DIR}" REQUIRED)
+  get_filename_component(lua_dir "${LUA_EXECUTABLE}" DIRECTORY)
+  add_test(NAME loader COMMAND "${LUA_EXECUTABLE}" -E "${CMAKE_CURRENT_SOURCE_DIR}/tests/loader.lua")
+  set_tests_properties(loader PROPERTIES WORKING_DIRECTORY "$<TARGET_FILE_DIR:leap>" TIMEOUT 15
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:LeapSDK::LeapC>")
+
+  # Link the same binding against scripted LeapC events. Only this test process
+  # supplies its own functions, so the module never loads a substitute DLL.
+  add_executable(replay tests/replay.cpp ${core_sources} $<TARGET_OBJECTS:leap_binding>)
+  target_include_directories(replay PRIVATE include "${LUA_INCLUDE_DIR}"
+    "$<TARGET_PROPERTY:LeapSDK::LeapC,INTERFACE_INCLUDE_DIRECTORIES>")
+  target_compile_features(replay PRIVATE cxx_std_17)
+  target_compile_definitions(replay PRIVATE LEAP_EXPORT=)
+  target_link_libraries(replay PRIVATE Threads::Threads ${LUA_LIBRARIES})
+  add_test(NAME replay COMMAND replay "${CMAKE_CURRENT_SOURCE_DIR}/tests/replay.lua")
+  set_tests_properties(replay PROPERTIES TIMEOUT 15
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${lua_dir}")
+
+  option(LEAP_TEST_LIVE "Require current tracking frames from a connected device" OFF)
+  if(LEAP_TEST_LIVE)
+    add_test(NAME live COMMAND "${LUA_EXECUTABLE}" -E "${CMAKE_CURRENT_SOURCE_DIR}/examples/hands.lua" 5)
+    set_tests_properties(live PROPERTIES WORKING_DIRECTORY "$<TARGET_FILE_DIR:leap>" TIMEOUT 15
+      ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:LeapSDK::LeapC>")
+  endif()
+endif()
