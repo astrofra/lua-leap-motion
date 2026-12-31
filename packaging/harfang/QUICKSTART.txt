@@ -1,0 +1,40 @@
+HARFANG 3D  /  Leap Motion hands
+Hand tracking by Ultraleap
+
+GET STARTED
+
+1. Install Ultraleap Hyperion 6.2.0 and make sure its tracking service
+   is running. Download it from
+   https://www.ultraleap.com/downloads/leap-controller/
+2. Connect your Leap Motion Controller by USB and lay it flat with the
+   dark glass facing up. Extract the entire ZIP into a writable folder.
+3. {start}
+
+Hold one hand about 25 cm above the controller. Add the other hand,
+pinch your fingers, then make a fist. Watch the Pinch and Grab values.
+Move a hand out of view and bring it back to change its colour.
+Press Esc to quit.
+
+TRY A CHANGE
+
+Edit input_leap_motion.lua in this folder. Try changing a colour in the
+two make_hand calls or the camera position in hg.Mat4LookAt. Save your
+changes and quit the demo.
+
+{restart}
+
+IF YOU SEE NO HANDS
+
+A changing Frame number means the service is sending camera data.
+If the number changes but the counter stays at zero, check your hand
+position. If the demo keeps waiting, check the USB cable and try the
+camera in the Ultraleap Control Panel.
+
+WHAT'S INCLUDED
+
+Lua 5.4.4, HARFANG 3D 4.0.0, lua-leap-motion {version}, LeapC 6.2.0 and
+precompiled {graphics} assets. No separate Lua installation or asset
+compilation is needed.
+{sources}
+
+https://github.com/astrofra/lua-leap-motion
