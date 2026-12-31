@@ -2,9 +2,22 @@
 
 Read Leap Motion hand tracking from Lua 5.4 with `require("leap")`. A C++17 worker polls LeapC and publishes a complete snapshot for the Lua thread. The module uses FABGen and runs without a game engine.
 
-Tested on macOS arm64 and Windows x64 with an original Leap Motion Controller and Ultraleap Hyperion 6.2.0. See the [hardware results and limitations](VALIDATION.md).
+Tested on macOS arm64 and Windows x64 with an original Leap Motion Controller and Ultraleap Hyperion 6.2.0. See the [changelog](CHANGELOG.md) and [hardware results](VALIDATION.md).
 
-## Try it on macOS with Apple Silicon
+## Run the 3D tutorial
+
+Install [Ultraleap Hyperion](https://www.ultraleap.com/downloads/leap-controller/), connect the controller and extract the tutorial ZIP for your platform from [Releases](https://github.com/astrofra/lua-leap-motion/releases). The ZIP includes Lua, HARFANG, the Leap Motion module, LeapC and compiled assets.
+
+| Platform | Run the tutorial | Try your edits |
+| --- | --- | --- |
+| macOS 14+ on Apple Silicon | Open `Harfang Leap Motion.app` | Run `sh run.sh` in the extracted folder |
+| Windows x64 | Double-click `run.cmd` | Run `run.cmd` again |
+
+Hold one or two hands above the sensor. Pinch or make a fist to see the values change. Lift a hand out of view, then bring it back to change its colour. Press **Esc** to quit.
+
+Edit `input_leap_motion.lua` next to the launcher. The macOS app keeps its original copy inside the signed bundle. See the [tutorial source](https://github.com/astrofra/harfang3d/blob/1d0cc1b0721445014d05c2b396bf337bbf24db87/tutorials/input_leap_motion.lua) and [packaging instructions](packaging/harfang/README.md).
+
+## Run the console example on macOS with Apple Silicon
 
 1. Install [Ultraleap Hyperion for Apple Silicon](https://www.ultraleap.com/downloads/leap-controller/). The installer sets up the tracking service and SDK. Plug in the controller with the black face up.
 2. From the installed folder, run `./demo.command 30` or double-click `demo.command`. The launcher looks for a sibling HARFANG runtime at `../lua/hg_lua/lua`, then `lua5.4` and `lua` on PATH. You can also run `lua -E examples/hands.lua 30` from the directory containing `leap.so`.
@@ -12,7 +25,7 @@ Tested on macOS arm64 and Windows x64 with an original Leap Motion Controller an
 
 To use the module in another project, add the directory containing `leap.so` to `package.cpath` with a `/?.so` suffix. The module uses the host's Lua 5.4 runtime and loads LeapC from the SDK location selected at build time.
 
-## Try it on Windows
+## Run the console example on Windows
 
 1. Install the tracking service and SDK from the [Ultraleap controller downloads](https://www.ultraleap.com/downloads/leap-controller/). Plug in the controller and lay it flat, black face up.
 2. Build and install the module using the commands below. If you already have the installed folder, use it directly.

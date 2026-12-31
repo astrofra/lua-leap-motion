@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(lua-leap-motion VERSION 0.1.0 LANGUAGES CXX)
+project(lua-leap-motion VERSION 0.9.0 LANGUAGES CXX)
 
 if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "The Windows LeapC SDK requires a 64-bit build")
@@ -42,7 +42,7 @@ if(WIN32)
 endif()
 
 install(TARGETS leap_probe RUNTIME DESTINATION . LIBRARY DESTINATION .)
-install(FILES README.md LICENSE VALIDATION.md DESTINATION .)
+install(FILES README.md CHANGELOG.md LICENSE VALIDATION.md DESTINATION .)
 
 option(LEAP_BUILD_LUA "Build the Lua 5.4 module" ON)
 if(NOT LEAP_BUILD_LUA)
